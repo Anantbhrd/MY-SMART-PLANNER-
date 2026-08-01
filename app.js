@@ -143,6 +143,7 @@ let isCloudDataLoaded = false;
 // ==================== PERSISTENCE ====================
 function save() {
   try { 
+    STATE.lastModified = Date.now();
     const stateStr = JSON.stringify(STATE);
     localStorage.setItem('studentPlanner_v3', stateStr); 
     
@@ -176,6 +177,8 @@ function load() {
       STATE.semesters = d.semesters || [];
       STATE.timezone = d.timezone || 'Asia/Kolkata';
       STATE.currency = d.currency || { symbol: '₹', code: 'INR' };
+      if (!STATE.budget) STATE.budget = { limit: 0, expenses: [] };
+      if (!STATE.budget.expenses) STATE.budget.expenses = [];
       STATE.activityFilter = d.activityFilter || 'all';
       if (!STATE.workout.customActivities) STATE.workout.customActivities = [];
       if (!STATE.workout.activityLogs) STATE.workout.activityLogs = [];
@@ -2242,7 +2245,7 @@ function renderBudget() {
   const catEmoji = {Food:'🍔',Study:'📚',Transport:'🚌',Entertainment:'🎮',Other:'📦'};
   const tbody = document.getElementById('budgetTbody');
   
-  if (!rows.length) { tbody.innerHTML=`<tr class="empty-row"><td colspan="5"><div class="empty-state"><span>💸</span><p>No expenses found for this month.</p></div></td></tr>`; return; }
+  if (!rows.length) { tbody.innerHTML=`<tr class="empty-row"><td colspan="5"><div class="empty-state"><span>💸</span><p>No expenses found for this month. Click "Past Months" to view earlier records.</p></div></td></tr>`; return; }
   tbody.innerHTML = rows.map(e=>{
     let catText = escHtml(e.category);
     let displayCat = catEmoji[e.category] ? `${catEmoji[e.category]} ${catText}` : catText;
@@ -2768,6 +2771,8 @@ function importData() {
           STATE.workout = d.workout || STATE.workout;
           STATE.semester = d.semester || STATE.semester;
           STATE.categories = d.categories || STATE.categories;
+          if (!STATE.budget) STATE.budget = { limit: 0, expenses: [] };
+          if (!STATE.budget.expenses) STATE.budget.expenses = [];
           localStorage.setItem('studentPlanner_v3', JSON.stringify(STATE));
           isCloudDataLoaded = true;
           save(); // Push to Firebase if logged in
@@ -2832,6 +2837,8 @@ function initAuth() {
           STATE.workout = d.workout || STATE.workout;
           STATE.semester = d.semester || STATE.semester;
           STATE.categories = d.categories || STATE.categories;
+          if (!STATE.budget) STATE.budget = { limit: 0, expenses: [] };
+          if (!STATE.budget.expenses) STATE.budget.expenses = [];
           localStorage.setItem('studentPlanner_v3', JSON.stringify(STATE));
           isCloudDataLoaded = true;
           renderAll();
