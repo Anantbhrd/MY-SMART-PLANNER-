@@ -8,8 +8,8 @@
   <meta name="description" content="Plan assignments, exams, study sessions, habits, budgets and workouts in one organized system built for students." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=20260703" />
+  <link href="https://fonts.googleapis.com/css2?family=Architects+Daughter&family=Caveat:wght@500;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600;700;800&family=Patrick+Hand&family=Special+Elite&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=20261229" />
 
   <!-- Firebase SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
@@ -17,7 +17,23 @@
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
 </head>
-<body>
+<body class="theme-new">
+  <script>
+    (function() {
+      try {
+        var raw = localStorage.getItem('studentPlanner_v3');
+        if (raw) {
+          var st = JSON.parse(raw);
+          var siteTheme = st.siteTheme || 'new';
+          if (siteTheme === 'original') {
+            document.body.classList.remove('theme-new');
+            document.body.classList.add('theme-original');
+            if (st.theme === 'light') document.body.classList.add('light');
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
 
   <!-- Sidebar -->
   <aside class="sidebar" id="sidebar">
@@ -27,16 +43,20 @@
         <span class="workspace-name">My Study Space</span>
         <span class="workspace-sub" id="semesterLabel">Academic Year 2025–26</span>
       </div>
-      <button class="sidebar-toggle" id="sidebarToggle" title="Collapse sidebar">‹</button>
+      <button class="sidebar-toggle" id="sidebarToggle" title="Collapse sidebar"><span class="icon-glyph">‹</span></button>
     </div>
 
-    <div class="sidebar-search">
-      <span class="search-icon">🔍</span>
-      <input type="text" placeholder="Search..." id="searchInput" />
+    <div class="sidebar-search" id="sidebarSearchBox">
+      <div class="search-expand-field">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input type="text" placeholder="Search space..." id="searchInput" autocomplete="off" />
+        <button type="button" class="search-clear-btn" id="sidebarSearchClear" title="Clear search" aria-label="Clear search">✕</button>
+      </div>
+      <div class="search-results-popover sidebar-search-results" id="sidebarSearchResults"></div>
     </div>
 
     <nav class="sidebar-nav">
-      <div class="nav-section-label">WORKSPACE</div>
+      <div class="nav-section-label">ACADEMICS</div>
       <a href="#" class="nav-item active" data-view="dashboard">
         <span class="nav-icon">🏠</span> Dashboard
       </a>
@@ -51,8 +71,13 @@
       <a href="#" class="nav-item" data-view="courses">
         <span class="nav-icon">📚</span> Courses
       </a>
+
+      <div class="nav-section-label" style="margin-top: 16px;">DAILY &amp; WELLNESS</div>
       <a href="#" class="nav-item" data-view="planner">
         <span class="nav-icon">🗓️</span> Daily Planner
+      </a>
+      <a href="#" class="nav-item" data-view="journal">
+        <span class="nav-icon">📖</span> Journal
       </a>
       <a href="#" class="nav-item" data-view="habits">
         <span class="nav-icon">🎯</span> Habit Tracker
@@ -60,6 +85,8 @@
       <a href="#" class="nav-item" data-view="workout">
         <span class="nav-icon">💪</span> Workout
       </a>
+
+      <div class="nav-section-label" style="margin-top: 16px;">INSIGHTS &amp; TOOLS</div>
       <a href="#" class="nav-item" data-view="stats">
         <span class="nav-icon">📊</span> Stats
       </a>
@@ -70,7 +97,7 @@
         <span class="nav-icon">🗒️</span> Notes
       </a>
 
-      <div class="nav-section-label" style="margin-top: 20px;">QUICK ADD</div>
+      <div class="nav-section-label" style="margin-top: 16px;">QUICK ADD</div>
       <button class="nav-item-btn" id="quickAddAssignment">
         <span class="nav-icon">＋</span> New Assignment
       </button>
@@ -102,20 +129,26 @@
 
     <!-- Top Bar -->
     <header class="topbar">
-      <button class="menu-btn" id="menuBtn" title="Toggle menu">☰</button>
+      <button class="menu-btn" id="menuBtn" title="Toggle menu"><span class="icon-glyph">☰</span></button>
       <div class="topbar-breadcrumb" id="topbarBreadcrumb">🏠 Dashboard</div>
       <div class="topbar-actions">
-        <span class="current-date" id="currentDate"></span>
-        <div class="topbar-right" style="display:flex; align-items:center; gap:4px;">
-          <span class="live-clock" id="liveClock" title="Click to change timezone" onclick="openTimezoneModal()" style="cursor:pointer;"></span>
-          <button class="icon-btn" onclick="openProfileModal()" title="Settings">⚙️</button>
+        <div class="search-expand-wrap" id="topbarSearchWrap">
+          <button class="search-expand-trigger icon-btn" id="topbarSearchBtn" type="button" title="Quick Search (Ctrl+K)" aria-label="Quick Search"><span class="icon-glyph">🔍</span></button>
+          <input type="text" class="search-expand-input" id="topbarSearchInput" placeholder="Search tasks, courses, notes..." autocomplete="off" />
+          <button class="search-clear-btn" id="topbarSearchClear" type="button" title="Clear search" aria-label="Clear search">✕</button>
+          <div class="search-results-popover" id="topbarSearchResults"></div>
         </div>
-        <div class="user-badge" id="userBadge" style="display:flex;" title="Profile Menu">
-          <img src="https://ui-avatars.com/api/?name=G&background=ff9800&color=fff" id="userAvatar" alt="User" />
+        <span class="current-date" id="currentDate"></span>
+        <div class="topbar-right" style="display:flex; align-items:center; gap:6px;">
+          <span class="live-clock" id="liveClock" title="Click to change timezone" onclick="openTimezoneModal()" style="cursor:pointer;"></span>
+          <button class="icon-btn" id="settingsBtn" onclick="openProfileModal()" title="Settings &amp; Theme"><span class="icon-glyph">⚙️</span></button>
+        </div>
+        <div class="user-badge" id="userBadge" style="display:flex;" title="Profile &amp; Settings">
+          <img src="https://ui-avatars.com/api/?name=G&background=111111&color=F3EEE3" id="userAvatar" alt="User" class="skeleton-img" />
           <span id="userName">Guest</span>
         </div>
         <button class="btn btn-primary" id="topAddBtn">+ Add Item</button>
-        <button class="theme-toggle" id="themeToggle" title="Toggle theme">🌙</button>
+        <button class="theme-toggle" id="themeToggle" title="Swap theme (New / Original)"><span class="icon-glyph">🎨</span></button>
       </div>
     </header>
 
@@ -276,11 +309,15 @@
       </div>
       
       <!-- Bulk Actions Bar -->
-      <div id="bulkActionsBar" style="display:none; background:var(--bg-tertiary); padding:12px; border-radius:8px; margin-bottom:16px; align-items:center; justify-content:space-between;">
-        <div style="font-size:14px; font-weight:600;"><span id="bulkSelectedCount">0</span> Courses Selected</div>
-        <div style="display:flex; gap:8px;">
-          <select id="bulkSemesterSelect" class="form-select" style="min-width:150px;"></select>
-          <button class="btn btn-primary btn-sm" onclick="applyBulkSemesterAssignment()">Assign to Semester</button>
+      <div class="expand-collapse" id="bulkActionsWrap">
+        <div class="expand-collapse-inner">
+          <div id="bulkActionsBar" style="display:flex; background:var(--bg-tertiary); padding:12px 16px; border-radius:10px; margin-bottom:16px; align-items:center; justify-content:space-between; border:1px solid var(--border); gap:12px; flex-wrap:wrap;">
+            <div style="font-size:14px; font-weight:600;"><span id="bulkSelectedCount">0</span> Courses Selected</div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <select id="bulkSemesterSelect" class="form-select" style="min-width:160px;"></select>
+              <button class="btn btn-primary btn-sm" onclick="applyBulkSemesterAssignment(this)">Assign to Semester</button>
+            </div>
+          </div>
         </div>
       </div>
       
@@ -313,167 +350,279 @@
       </div>
     </section>
 
-    <!-- WEEKLY PLANNER VIEW -->
+    <!-- WEEKLY PLANNER VIEW (Tweek.so + AllStickyNotes Excalidraw To-Do) -->
     <section class="view" id="view-planner">
-      <div class="page-header">
-        <h1>🗓️ Daily Planner</h1>
-        <p class="page-sub">Plan your day and manage your schedule.</p>
-      </div>
-
-      <div class="sub-tabs" id="plannerSubTabs">
-        <button class="sub-tab active" data-subtab="planner-weekly">🗓️ Daily Planner</button>
-        <button class="sub-tab" data-subtab="planner-todo">📝 To-Do List</button>
+      <div class="page-header" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h1>🗓️ Daily Planner</h1>
+          <p class="page-sub">Minimal paper-grid week planner &amp; handwritten sticky-note to-dos.</p>
+        </div>
+        <div class="sub-tabs" id="plannerSubTabs" style="margin:0;">
+          <button class="sub-tab active" data-subtab="planner-weekly">🗓️ Week Grid</button>
+          <button class="sub-tab" data-subtab="planner-todo">📝 Sticky To-Dos</button>
+        </div>
       </div>
 
       <div class="subtab-panel active" id="subtab-planner-weekly">
-        <div class="header-actions" style="display:flex; justify-content:space-between; align-items:center;">
-          <button class="btn btn-outline" id="prevDay">◀ Prev Day</button>
-          <button class="btn btn-primary" onclick="openLogStudyHoursModal()">📚 Log Study Hours</button>
-          <button class="btn btn-outline" id="nextDay">Next Day ▶</button>
+        <div class="tweek-toolbar">
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" id="prevDay">◀ Prev</button>
+            <button class="btn btn-outline btn-sm" id="plannerTodayBtn">Today</button>
+            <button class="btn btn-outline btn-sm" id="nextDay">Next ▶</button>
+            <span class="tweek-range-label" id="plannerRangeLabel"></span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <div class="filter-group" id="plannerModeGroup">
+              <button class="filter-btn active" data-planner-mode="week" onclick="setPlannerMode('week', this)">Week</button>
+              <button class="filter-btn" data-planner-mode="day" onclick="setPlannerMode('day', this)">Focus 2-Day</button>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="rollOverPlannerTasks(this)" title="Move past incomplete tasks to today">↪ Roll Over</button>
+            <button class="btn btn-primary btn-sm" onclick="openLogStudyHoursModal()">📚 Log Study Hours</button>
+          </div>
         </div>
-        <div class="daily-grid-wrap">
-          <div class="daily-grid" id="dailyGrid"></div>
+
+        <div class="tweek-board-wrap">
+          <div class="tweek-board" id="dailyGrid"></div>
+        </div>
+
+        <div class="tweek-someday-card">
+          <div class="tweek-someday-header">
+            <div>
+              <h3>💭 Someday</h3>
+              <span class="tweek-someday-sub">Unscheduled tasks — drag onto any day above or add directly</span>
+            </div>
+            <div style="display:flex; gap:8px; flex:1; max-width:340px;">
+              <input type="text" id="somedayInput" class="form-input" placeholder="+ Add to Someday..." style="padding:7px 12px;" />
+              <button class="btn btn-outline btn-sm" id="addSomedayBtn">Add</button>
+            </div>
+          </div>
+          <div class="tweek-someday-grid" id="somedayGrid"></div>
         </div>
       </div>
 
       <div class="subtab-panel" id="subtab-planner-todo">
-        <div class="card">
+        <div class="card sticky-board-shell">
           <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-            <div style="display:flex; align-items:center; gap:12px;">
-              <h2>📝 To-Do List</h2>
-              <button class="btn btn-outline btn-sm" id="randomizeTopicBtn" style="color:var(--accent); border-color:var(--accent);">🎲 Random Topic</button>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <h2>🗒️ Sticky To-Do Board</h2>
+              <button class="btn btn-outline btn-sm" id="addStickyNoteBtn" onclick="createStickyNote()">+ New Sticky Note</button>
+              <button class="btn btn-outline btn-sm" id="randomizeTopicBtn">🎲 Random Topic</button>
             </div>
-            <div class="todo-notification-settings" style="display:flex; align-items:center; gap:8px; font-size:14px; color:var(--text-secondary);">
-              <label>Reminder:</label>
-              <input type="number" id="todoIntervalHours" class="form-input" min="0" max="999" placeholder="Hrs" style="width: 70px; display: inline-block; padding: 6px;" />
-              <span>h</span>
-              <input type="number" id="todoIntervalMins" class="form-input" min="0" max="59" placeholder="Min" style="width: 70px; display: inline-block; padding: 6px;" />
-              <span>m</span>
-              <button id="saveTodoIntervalBtn" class="btn btn-outline" style="padding: 6px 12px; font-size: 12px; margin-left: 8px;">Save</button>
-              <button id="testReminderBtn" class="btn btn-primary" style="padding: 6px 12px; font-size: 12px; margin-left: 8px;" title="Send a test notification">Test Reminder</button>
+            <button type="button" class="btn btn-outline btn-sm" id="todoReminderToggle" onclick="toggleExpandPanel('todoReminderDrawer', this)">⏰ Reminder Settings ▾</button>
+          </div>
+          <div class="expand-collapse" id="todoReminderDrawer">
+            <div class="expand-collapse-inner">
+              <div class="todo-notification-settings" style="display:flex; align-items:center; justify-content:space-between; gap:12px; font-size:13.5px; color:var(--text-secondary); padding: 12px 16px; background:var(--bg-tertiary); border-radius:10px; margin: 4px 16px 8px; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <label>Interval:</label>
+                  <input type="number" id="todoIntervalHours" class="form-input" min="0" max="999" placeholder="Hrs" style="width: 68px; display: inline-block; padding: 6px;" />
+                  <span>h</span>
+                  <input type="number" id="todoIntervalMins" class="form-input" min="0" max="59" placeholder="Min" style="width: 68px; display: inline-block; padding: 6px;" />
+                  <span>m</span>
+                  <button id="saveTodoIntervalBtn" class="btn btn-outline btn-sm">Save</button>
+                  <button id="testReminderBtn" class="btn btn-primary btn-sm" title="Send a test notification">Test</button>
+                </div>
+                <div style="display:flex; align-items:center; gap:10px;">
+                  <span id="reminderStatusLabel" style="font-size:12px; font-weight:600;">Reminders Active</span>
+                  <button type="button" class="ui-switch is-on" id="todoRemindersEnabledSwitch" role="switch" aria-checked="true" onclick="toggleTodoReminders(this)" title="Turn reminders on/off"><span class="ui-switch-thumb"></span></button>
+                  <button type="button" class="btn btn-sm btn-danger" id="stopReminderNowBtn" onclick="stopTodoReminders(this)">🔕 Stop Reminder</button>
+                </div>
+              </div>
             </div>
           </div>
-          <div style="padding:16px;">
-            <div style="display:flex; gap:12px; margin-bottom:16px;">
-              <input type="text" id="todoInput" class="form-input" placeholder="What needs to be done?" />
-              <button class="btn btn-primary" id="addTodoBtn">Add To-Do</button>
+          <div style="padding:12px 16px 16px;">
+            <div style="display:flex; gap:10px; margin-bottom:18px; flex-wrap:wrap;">
+              <input type="text" id="todoInput" class="form-input" style="flex:1; min-width:200px;" placeholder="Jot down a to-do on your sticky note..." />
+              <select id="activeStickySelect" class="filter-select" title="Choose target sticky note"></select>
+              <button class="btn btn-primary" id="addTodoBtn">+ Pin Task</button>
             </div>
-            <div class="exercise-list" id="todoList"></div>
+            <div class="sticky-board" id="todoList"></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- HABIT TRACKER VIEW -->
-    <section class="view" id="view-habits">
-      <div class="page-header">
-        <h1>🎯 Habit Tracker</h1>
-        <p class="page-sub">Build winning habits, one day at a time.</p>
+    <!-- JOURNAL VIEW (Minimalist Typewriter + Folding Page) -->
+    <section class="view" id="view-journal">
+      <div class="journal-desk">
+        <div class="journal-toolbar">
+          <div class="journal-nav-group">
+            <button class="btn btn-outline btn-sm" id="journalPrevBtn" onclick="turnJournalPage(-1)">◀ Prev Page</button>
+            <div class="journal-date-picker-wrap">
+              <button class="journal-date-trigger" id="journalDateBtn" type="button" onclick="toggleJournalCalendar()">
+                <span id="journalDateDisplay">Monday, 28 Dec 2026</span>
+                <span style="font-size:11px; opacity:0.7;">▾</span>
+              </button>
+              <div class="journal-calendar-popover" id="journalCalendarPopover"></div>
+            </div>
+            <button class="btn btn-outline btn-sm" id="journalNextBtn" onclick="turnJournalPage(1)">Next Page ▶</button>
+            <button class="btn btn-outline btn-sm" onclick="jumpJournalDate(today())">Today</button>
+          </div>
+          <div class="journal-actions-group">
+            <span class="journal-save-status" id="journalSaveStatus">Saved ✓</span>
+            <button class="btn btn-outline btn-sm" id="journalSoundBtn" onclick="toggleJournalSound(this)" title="Toggle typewriter sound">🔊 Sound On</button>
+            <button class="btn btn-outline btn-sm" onclick="exportJournalBackup(this)" title="Download offline backup">📥 Offline Backup</button>
+            <button class="btn btn-outline btn-sm" onclick="importJournalBackup(this)" title="Restore journal from offline file">📤 Restore</button>
+            <button class="btn btn-primary btn-sm" id="journalCompleteDayBtn" onclick="completeJournalDay(this)">✓ Finish Day &amp; Turn Page</button>
+          </div>
+        </div>
+
+        <div class="journal-paper-wrap" id="journalPaperWrap">
+          <article class="journal-paper" id="journalPaperSheet">
+            <div class="journal-paper-header">
+              <div>
+                <div class="journal-type-kicker">DAILY TYPEWRITER LOG</div>
+                <h2 class="journal-paper-date" id="journalSheetHeading" onclick="toggleJournalCalendar()" title="Click to open calendar"></h2>
+              </div>
+              <div class="journal-paper-meta">
+                <span class="journal-filed-stamp" id="journalFiledStamp" style="display:none;">FILED ✓</span>
+                <span class="journal-word-count" id="journalWordCount">0 words</span>
+              </div>
+            </div>
+            <textarea class="journal-typewriter-input" id="journalTextarea" placeholder="Start typing today's thoughts... Every keystroke saves to cloud &amp; offline backup automatically."></textarea>
+            <div class="journal-paper-footer">
+              <span id="journalCloudBadge">☁️ Synced &amp; Offline Backed Up</span>
+              <span id="journalPageNumber">Page —</span>
+            </div>
+          </article>
+        </div>
       </div>
-      <div class="filter-bar">
-        <div class="week-nav" style="gap:12px;">
-          <button class="btn btn-outline" id="prevHabitMonth">← Prev</button>
-          <span class="week-label" id="habitMonthLabel"></span>
-          <button class="btn btn-outline" id="nextHabitMonth">Next →</button>
+    </section>
+
+    <!-- HABIT TRACKER VIEW (Habi.app 3 Menus + Gamified Unending Levels + Leaderboard) -->
+    <section class="view" id="view-habits">
+      <div class="page-header" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h1>🎯 Habit Tracker</h1>
+          <p class="page-sub">Daily consistency, streaks, and unending level progression.</p>
         </div>
         <button class="btn btn-primary" id="addHabitBtn">+ Add Habit</button>
       </div>
-      <div class="habit-tracker-table" id="habitTrackerTable"></div>
+
+      <!-- Gamified Level HUD -->
+      <div class="habit-hud" id="habitGamificationBar"></div>
+
+      <!-- 3 Core Menus + Leaderboard -->
+      <div class="sub-tabs" id="habitSubTabs">
+        <button class="sub-tab active" data-subtab="habit-calendar">📅 Calendar</button>
+        <button class="sub-tab" data-subtab="habit-stats">📊 Stats</button>
+        <button class="sub-tab" data-subtab="habit-manage">⚙️ Manage</button>
+        <button class="sub-tab" data-subtab="habit-leaderboard">🏆 Leaderboard</button>
+      </div>
+
+      <div class="subtab-panel active" id="subtab-habit-calendar">
+        <div class="filter-bar">
+          <div class="week-nav" style="gap:12px; margin-bottom:0;">
+            <button class="btn btn-outline btn-sm" id="prevHabitMonth">← Prev</button>
+            <span class="week-label" id="habitMonthLabel"></span>
+            <button class="btn btn-outline btn-sm" id="nextHabitMonth">Next →</button>
+          </div>
+        </div>
+        <div id="habitTodayQuickGrid" class="habit-quick-cards"></div>
+        <div class="habit-tracker-table" id="habitTrackerTable"></div>
+      </div>
+
+      <div class="subtab-panel" id="subtab-habit-stats">
+        <div class="stats-overview-cards" id="habitStatsOverview"></div>
+        <div class="two-col" style="margin-top:16px;">
+          <div class="card">
+            <div class="card-header"><h2>📈 30-Day Consistency</h2></div>
+            <div style="padding:8px 4px; overflow-x:auto;"><canvas id="habitConsistencyChart" height="220"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h2>🏅 Rewards &amp; Streak Milestones</h2></div>
+            <div id="habitRewardsList" class="habit-rewards-grid"></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px;">
+          <div class="card-header"><h2>🎯 Per-Habit Breakdown</h2></div>
+          <div id="habitPerHabitStats"></div>
+        </div>
+      </div>
+
+      <div class="subtab-panel" id="subtab-habit-manage">
+        <div class="card">
+          <div class="card-header">
+            <h2>⚙️ Manage Habits</h2>
+            <button class="btn btn-sm btn-primary" onclick="openModal('Add Habit', buildHabitForm())">+ New Habit</button>
+          </div>
+          <div id="habitManageList" class="exercise-list"></div>
+        </div>
+      </div>
+
+      <div class="subtab-panel" id="subtab-habit-leaderboard">
+        <div class="card habit-leaderboard-wip" id="habitLeaderboardPanel"></div>
+      </div>
     </section>
 
-    <!-- ==================== WORKOUT VIEW ==================== -->
+    <!-- ==================== WORKOUT VIEW (MacroFactor Workouts Inspired) ==================== -->
     <section class="view" id="view-workout">
-      <div class="page-header">
-        <h1>💪 Workout Tracker</h1>
-        <p class="page-sub">Log gym sessions, badminton, manage machines and your workout plan.</p>
+      <div class="page-header" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h1>💪 Workout Lab</h1>
+          <p class="page-sub">Split programming, progressive overload intelligence, and bodyweight tracking.</p>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="font-size:12px; color:var(--text-muted); font-weight:600;">Unit:</span>
+          <div class="filter-group" id="workoutUnitGroup">
+            <button class="filter-btn active" data-unit="kg" onclick="setWorkoutUnit('kg', this)">kg</button>
+            <button class="filter-btn" data-unit="lbs" onclick="setWorkoutUnit('lbs', this)">lbs</button>
+          </div>
+        </div>
       </div>
 
       <!-- Sub-tabs -->
       <div class="sub-tabs" id="workoutSubTabs">
-        <button class="sub-tab active" data-subtab="today">📅 Daily</button>
-        <button class="sub-tab" data-subtab="plan">📋 Workout Plan</button>
-        <button class="sub-tab" data-subtab="machines">🏋️ Machines</button>
+        <button class="sub-tab active" data-subtab="today">🏋️ Train</button>
+        <button class="sub-tab" data-subtab="plan">📋 My Split</button>
+        <button class="sub-tab" data-subtab="progress">📈 Progress &amp; PRs</button>
         <button class="sub-tab" data-subtab="activities">🏸 Activities</button>
         <button class="sub-tab" data-subtab="history">🗂️ History</button>
       </div>
 
-      <!-- TODAY SUB-TAB -->
+      <!-- TRAIN SUB-TAB (Bodyweight + Split Session + Progressive Overload Coach) -->
       <div class="subtab-panel active" id="subtab-today">
-        <div class="week-nav" style="margin-bottom:20px;">
-          <button class="btn btn-outline" id="prevWorkoutDay">← Prev</button>
+        <!-- MacroFactor-Style Bodyweight Entry & Trend Hero -->
+        <div class="bw-hero-card" id="bodyweightHeroCard"></div>
+
+        <div class="week-nav" style="margin:18px 0;">
+          <button class="btn btn-outline btn-sm" id="prevWorkoutDay">← Prev</button>
           <span class="week-label" id="workoutDayLabel" style="min-width: 150px; text-align: center;"></span>
-          <button class="btn btn-outline" id="nextWorkoutDay">Next →</button>
-          <button class="btn btn-primary" id="todayWorkoutBtn" style="margin-left: 12px;">Today</button>
+          <button class="btn btn-outline btn-sm" id="nextWorkoutDay">Next →</button>
+          <button class="btn btn-primary btn-sm" id="todayWorkoutBtn">Today</button>
         </div>
 
-        <div class="two-col" style="margin-bottom:20px;">
-          <!-- Activity Checklist -->
+        <div id="workoutCoachContainer"></div>
+
+        <!-- Legacy/Quick Gym Session & Activity Checklist -->
+        <div class="two-col" style="margin-top:20px;">
           <div class="card" style="display:flex; flex-direction:column;">
             <div class="card-header">
-              <h2>🏃 Activities</h2>
-              <button class="btn btn-sm btn-outline" onclick="navigate('workout'); setWorkoutSubTab('activities');">Manage →</button>
+              <h2>🏃 Daily Activities</h2>
+              <button class="btn btn-sm btn-outline" onclick="setWorkoutSubTab('activities')">Manage →</button>
             </div>
             <div id="todayActivityChecklist" class="exercise-list" style="flex:1;"></div>
           </div>
-
-          <!-- Gym Session -->
           <div class="card" style="display:flex; flex-direction:column;">
             <div class="card-header">
-              <h2>🏋️ Gym Session</h2>
-              <button class="btn btn-sm btn-primary" id="logGymBtn">+ Log Gym</button>
+              <h2>📝 Quick Custom Log</h2>
+              <button class="btn btn-sm btn-outline" id="logGymBtn">+ Custom Log</button>
             </div>
             <div id="todayGymLog" style="flex:1;">
-              <div class="empty-state"><span>🏋️</span><p>No gym session logged today.</p></div>
+              <div class="empty-state"><span>🏋️</span><p>Use the Split Trainer above or log a custom session.</p></div>
             </div>
           </div>
         </div>
-
-        <!-- Today's Plan exercises -->
-        <div class="card">
-          <div class="card-header">
-            <h2>📋 Planned Exercises</h2>
-            <span id="todayPlanDayLabel" style="font-size:12px;color:var(--text-muted);"></span>
-          </div>
-          <div id="todayPlanExercises">
-            <div class="empty-state"><span>📋</span><p>No workout plan assigned for today. Go to "Workout Plan" to create one.</p></div>
-          </div>
-        </div>
       </div>
 
-      <!-- WORKOUT PLAN SUB-TAB -->
+      <!-- MY SPLIT SUB-TAB -->
       <div class="subtab-panel" id="subtab-plan">
-        <div class="filter-bar">
-          <div class="filter-group">
-            <select class="filter-select" id="activePlanSelect">
-              <option value="">— Select active plan —</option>
-            </select>
-          </div>
-          <div class="filter-group">
-            <button class="btn btn-outline" id="addPlanBtn">+ New Plan</button>
-            <button class="btn btn-primary" id="setActivePlanBtn">✅ Set as Active</button>
-          </div>
-        </div>
-        <div id="planEditor">
-          <div class="empty-state full-empty"><span>📋</span><p>No plan selected. Create or select a workout plan.</p></div>
-        </div>
+        <div id="splitBuilderContainer"></div>
       </div>
 
-      <!-- MACHINES SUB-TAB -->
-      <div class="subtab-panel" id="subtab-machines">
-        <div class="filter-bar">
-          <div class="filter-group" id="machineFilterGroup">
-            <button class="filter-btn active" data-machine-filter="all">All</button>
-            <button class="filter-btn" data-machine-filter="Cardio">❤️ Cardio</button>
-            <button class="filter-btn" data-machine-filter="Strength">💪 Strength</button>
-            <button class="filter-btn" data-machine-filter="Flexibility">🧘 Flexibility</button>
-            <button class="filter-btn" data-machine-filter="Free Weights">🏋️ Free Weights</button>
-            <button class="filter-btn" data-machine-filter="Other">📦 Other</button>
-          </div>
-          <button class="btn btn-primary" id="addMachineBtn">+ Add Machine</button>
-        </div>
-        <div class="machines-grid" id="machinesGrid">
-          <div class="empty-state full-empty"><span>🏋️</span><p>No machines added yet.</p></div>
-        </div>
+      <!-- PROGRESS & PRS SUB-TAB -->
+      <div class="subtab-panel" id="subtab-progress">
+        <div id="workoutProgressContainer"></div>
       </div>
 
       <!-- ACTIVITIES SUB-TAB -->
@@ -506,7 +655,7 @@
         <div class="filter-bar">
           <div class="filter-group" id="historyFilterGroup">
             <button class="filter-btn active" data-history-filter="all">All</button>
-            <button class="filter-btn" data-history-filter="gym">🏋️ Gym</button>
+            <button class="filter-btn" data-history-filter="gym">🏋️ Gym &amp; Split</button>
             <button class="filter-btn" data-history-filter="badminton">🏸 Badminton</button>
           </div>
           <span id="historyStats" style="font-size:12px;color:var(--text-muted);"></span>
@@ -521,12 +670,19 @@
     <section class="view" id="view-budget">
       <div class="page-header" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:10px;">
         <div>
-          <h1 style="display:flex; align-items:center; gap:12px;">💰 Budget Tracker <span id="budgetMonthLabel" style="font-size:14px; font-weight:600; background:var(--bg-tertiary); padding:4px 10px; border-radius:12px; color:var(--text-secondary);"></span></h1>
-          <p class="page-sub">Keep your finances in check as a student.</p>
+          <h1 style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <span>💰 Budget Tracker</span>
+            <span style="display:inline-flex; align-items:center; gap:6px;">
+              <button type="button" class="icon-btn" id="prevBudgetMonth" onclick="stepBudgetMonth(-1)" title="Previous Month">◀</button>
+              <span id="budgetMonthLabel" style="font-size:14px; font-weight:600; background:var(--bg-tertiary); padding:5px 12px; border-radius:12px; color:var(--text-primary);"></span>
+              <button type="button" class="icon-btn" id="nextBudgetMonth" onclick="stepBudgetMonth(1)" title="Next Month">▶</button>
+            </span>
+          </h1>
+          <p class="page-sub">Custom monthly budgets &amp; daily spending control.</p>
         </div>
         <div style="display:flex; gap:8px;">
           <button class="btn btn-outline" onclick="openCurrencyModal()">💱 Currency</button>
-          <button class="btn btn-outline" id="viewPastMonthsBtn">📅 Past Months</button>
+          <button class="btn btn-outline" id="viewPastMonthsBtn">📅 All Months</button>
         </div>
       </div>
       <div class="budget-overview">
@@ -596,7 +752,11 @@
       <!-- TEXT NOTES SUB-TAB -->
       <div class="subtab-panel active" id="subtab-notes-text">
         <div class="filter-bar">
-          <input type="text" class="search-bar" placeholder="Search notes..." id="notesSearch" />
+          <div class="search-expand-box" id="notesSearchBox">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input type="text" class="search-bar" placeholder="Search notes..." id="notesSearch" autocomplete="off" />
+            <button type="button" class="search-clear-btn" id="notesSearchClear" title="Clear search" aria-label="Clear notes search">✕</button>
+          </div>
           <button class="btn btn-primary" id="addNoteBtn">+ New Note</button>
         </div>
         <div class="notes-grid" id="notesGrid">
@@ -607,8 +767,12 @@
       <!-- PHOTOS SUB-TAB -->
       <div class="subtab-panel" id="subtab-notes-photos">
         <div class="filter-bar">
-          <input type="text" class="search-bar" placeholder="Search photos..." id="photosSearch" />
-          <label class="btn btn-primary" style="cursor: pointer; display: inline-block;">
+          <div class="search-expand-box" id="photosSearchBox">
+            <span class="search-icon" aria-hidden="true">🔍</span>
+            <input type="text" class="search-bar" placeholder="Search photos..." id="photosSearch" autocomplete="off" />
+            <button type="button" class="search-clear-btn" id="photosSearchClear" title="Clear search" aria-label="Clear photos search">✕</button>
+          </div>
+          <label class="btn btn-primary" id="uploadPhotoBtnLabel" style="cursor: pointer; display: inline-flex;">
             + Upload Photo
             <input type="file" id="uploadPhotoInput" accept="image/*" style="display: none;" onchange="handlePhotoUploadEvent(event)" />
           </label>
@@ -711,6 +875,7 @@
       <p id="reminderModalText" style="color: var(--text-secondary); margin-bottom: 16px; font-size: 15px;"></p>
       <div id="reminderTimestamp" style="font-size: 12px; color: var(--accent); background: var(--accent-glow); padding: 4px 12px; border-radius: 12px; display: inline-block; margin-bottom: 24px; font-weight: 600;"></div>
       <button class="btn btn-primary" onclick="document.getElementById('reminderOverlay').classList.remove('open')" style="width: 100%; font-size: 16px; padding: 12px; border-radius: 12px;">Got it!</button>
+      <button class="btn btn-outline" onclick="stopTodoReminders(); document.getElementById('reminderOverlay').classList.remove('open');" style="width: 100%; margin-top: 8px; border-radius: 12px;">🔕 Stop Reminders</button>
     </div>
   </div>
 
@@ -742,6 +907,9 @@
     </div>
   </div>
 
-  <script src="app.js?v=20260702_4"></script>
+  <div class="theme-mask-overlay" id="themeMaskOverlay" aria-hidden="true"></div>
+  <div class="search-stage-backdrop" id="searchStageBackdrop" aria-hidden="true"></div>
+
+  <script src="app.js?v=20261228"></script>
 </body>
 </html>
